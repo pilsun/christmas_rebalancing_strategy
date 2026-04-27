@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>30년 통합 백테스트 — TQQQ 1995~2024</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  :root { --bg:#fafafa; --card:#fff; --border:#e5e7eb; --text:#111827;
+          --muted:#6b7280; --accent:#7c3aed; --good:#16a34a; --bad:#dc2626;
+          --bh:#94a3b8;
+          --c1:#7c3aed; --c2:#16a34a; --c3:#0ea5e9; --c4:#a855f7; --c5:#f59e0b;
+          --c6:#ec4899; --c7:#dc2626; --c8:#2563eb; }
+  * { box-sizing: border-box; }
+  body { background:var(--bg); color:var(--text);
+         font-family:-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+         margin:0; padding:24px; line-height:1.5; }
+  .container { max-width:1280px; margin:0 auto; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:32px 0 12px; padding-top:8px; border-top:1px solid var(--border); }
+  h3 { font-size:16px; margin:18px 0 8px; color:var(--muted); }
+  p  { margin:6px 0; color:#374151; }
+  .subtitle { color:var(--muted); margin-bottom:24px; }
+  .controls { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap;
+              padding:12px 16px; background:var(--card); border:1px solid var(--border);
+              border-radius:8px; align-items:center; }
+  .controls label { font-size:13px; color:var(--muted); margin-right:6px; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .seg button { background:white; border:0; padding:6px 14px; font-size:14px; cursor:pointer;
+                color:var(--muted); border-right:1px solid var(--border); }
+  .seg button:last-child { border-right:0; }
+  .seg button.active { background:var(--accent); color:white; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; }
+  .chart-wrap { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; margin-top:16px; }
+  .chart-wrap canvas { width:100% !important; height:430px !important; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  th, td { padding:10px 12px; text-align:right; border-bottom:1px solid var(--border); font-size:13px; }
+  th { background:#f9fafb; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; font-size:11px; }
+  th:first-child, td:first-child { text-align:left; }
+  tr:last-child td { border-bottom:none; }
+  td.good { color:var(--good); font-weight:500; }
+  td.bad  { color:var(--bad);  font-weight:500; }
+  tr.win-row { background:#f0fdf4; }
+  .rules { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px 20px; font-size:14px; }
+  .rules ul { padding-left:20px; margin:6px 0; }
+  .rules li { margin:4px 0; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px;
+           background:#fef3c7; color:#92400e; margin-left:4px; }
+  .footer { color:var(--muted); font-size:12px; margin-top:28px; text-align:center; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px;
+          font-weight:600; color:white; }
+  .pill.bh { background:var(--bh); }
+  .pill.j4 { background:var(--c1); }
+  .pill.r-monthly { background:var(--c2); }
+  .pill.r-quarterly { background:var(--c3); }
+  .pill.r-yearly { background:var(--c4); }
+  .pill.r-event10 { background:var(--c5); }
+  .pill.r-event20 { background:var(--c6); }
+  .pill.m20 { background:var(--c7); }
+  .pill.m40 { background:var(--c8); }
+  .pill.qqq1x { background:#0d9488; }
+  .marker { width:0; height:100%; position:absolute; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>30년 통합 백테스트 — TQQQ 1995~2024</h1>
+  <p class="subtitle">
+    $100,000을 1995-01-03 에 투자해 2024-12-31 까지 30년간 동일 전략으로 운용 ·
+    1995~2010 (합성 TQQQ) → 2010~2024 (실 TQQQ) 체이닝
+    <span class="badge">선형 자본 가정</span>
+  </p>
+
+  <div class="rules">
+    <strong>시뮬레이션 방법</strong>
+    <ul>
+      <li><b>1995-01-03 ~ 2010-12-31 (15.99년)</b>: ^NDX 일별 수익률 × 3 − 2.0%/년 드래그로 합성한 TQQQ. 닷컴 정점 386배 → 99.94% 폭락 → 금융위기. B&amp;H로 16년 보유에도 *손실*.</li>
+      <li><b>2010-02-11 ~ 2024-12-31 (14.89년)</b>: 실 TQQQ 데이터.</li>
+      <li><b>체이닝</b>: 1995~2010 종료 자본을 2010~2024 시작 자본으로 사용. 모든 전략은 자본에 선형이므로 곱셈으로 처리.</li>
+      <li><b>총 기간</b>: ~30년 · 분수 주식 · 수수료 0.03% · 현금 이자 0%</li>
+    </ul>
+  </div>
+
+  <h2>30년 통합 결과 (정렬: 30년 최종 자산 내림차순)</h2>
+  <div class="card" style="padding:0;">
+    <table id="overviewTbl">
+      <thead><tr>
+        <th>전략</th>
+        <th>1995→2010<br>배수</th>
+        <th>2010→2024<br>배수</th>
+        <th>30년 최종<br>($100k 기준)</th>
+        <th>30년 CAGR</th>
+        <th>30년 MDD</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2>30년 자산 추이 (체이닝)</h2>
+  <div class="controls">
+    <div><label>스케일</label>
+      <span class="seg" id="scaleSeg">
+        <button data-v="log" class="active">로그</button>
+        <button data-v="linear">선형</button>
+      </span>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <h3>$100k 시작 → 30년 후 결과</h3>
+    <canvas id="equityChart"></canvas>
+  </div>
+
+  <h2>30년 낙폭 (Drawdown)</h2>
+  <div class="chart-wrap">
+    <canvas id="ddChart"></canvas>
+  </div>
+
+  <h2>핵심 통찰</h2>
+  <div class="rules">
+    <ol>
+      <li><b>50:50 연 1회 리밸런싱이 압도적 1위</b>: $100k → $61.8M (618배). 두 시대 모두 강함의 누적.</li>
+      <li><b>B&amp;H의 함정</b>: 30년 CAGR 18.2%는 표면적으로 양호하지만, 1995~2010 에 자본의 18%만 남고 (0.82x), 2010~2024 에 운 좋게 183배 폭등으로 만회. 30년 동안 −99.97% 낙폭을 견뎌야 했음.</li>
+      <li><b>종사종팔4 = 30년 CAGR 9.67%</b>: TQQQ B&amp;H의 절반. 1995~2010 에서 86% 잃은 충격을 회복 못함.</li>
+      <li><b>무한매수 40분할 ≈ 무수익</b>: $100k → $114k. 30년에 걸친 인플레이션 고려 시 *실질 손실*.</li>
+      <li><b>"덜 자주 = 더 좋다" 리밸런싱 원칙은 30년 통합에서도 동일</b>: 월(17.7%) &lt; 분기(20.1%) &lt; 연(23.9%).</li>
+    </ol>
+  </div>
+
+  <p class="footer">생성일 2026-04-26 · 30년 통합 백테스트 (1995~2024)</p>
+</div>
+
+<script id="js-main">
+const DATA = __DATA__;
+const STRATS = [
+  { key: 'r-yearly',    color: '#a855f7', dash: [] },
+  { key: 'r-quarterly', color: '#0ea5e9', dash: [] },
+  { key: 'r-event20',   color: '#ec4899', dash: [] },
+  { key: 'bh',          color: '#94a3b8', dash: [4,4] },
+  { key: 'qqq1x',       color: '#0d9488', dash: [6,3] },
+  { key: 'r-event10',   color: '#f59e0b', dash: [] },
+  { key: 'r-monthly',   color: '#16a34a', dash: [] },
+  { key: 'jongsa4',     color: '#7c3aed', dash: [] },
+  { key: 'm20',         color: '#dc2626', dash: [] },
+  { key: 'm40',         color: '#2563eb', dash: [] },
+];
+
+let chart = null, ddChart = null;
+let curScale = 'log';
+
+const fmt$ = function(v){
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(2) + 'M';
+  if (v >= 1e3) return '$' + (v/1e3).toFixed(1) + 'k';
+  return '$' + v.toFixed(0);
+};
+const fmtPct = function(v, signed){
+  return ((signed && v>0?'+':'') + v.toFixed(2) + '%');
+};
+function pillFor(key){
+  if (key === 'bh') return 'bh';
+  if (key === 'jongsa4') return 'j4';
+  if (key === 'm20') return 'm20';
+  if (key === 'm40') return 'm40';
+  if (key === 'qqq1x') return 'qqq1x';
+  return key;
+}
+function buildDD(curve){
+  let peak = curve[0];
+  return curve.map(function(v){ if (v > peak) peak = v; return (v/peak - 1)*100; });
+}
+
+function renderOverview(){
+  const tbody = document.querySelector('#overviewTbl tbody');
+  tbody.innerHTML = '';
+  // Sort by combined_final desc
+  const sorted = STRATS.slice().sort(function(a,b){
+    return DATA[b.key].combined_final - DATA[a.key].combined_final;
+  });
+  sorted.forEach(function(s, i){
+    const r = DATA[s.key];
+    const cls = i === 0 ? 'win-row' : '';
+    tbody.innerHTML += '<tr class="' + cls + '">'
+      + '<td><span class="pill ' + pillFor(s.key) + '">' + r.label + '</span>'
+        + (i === 0 ? ' <b style="color:var(--good);">🏆 1위</b>' : '') + '</td>'
+      + '<td>' + r.p1_mult.toFixed(2) + 'x</td>'
+      + '<td>' + r.p2_mult.toFixed(2) + 'x</td>'
+      + '<td><b>' + fmt$(r.combined_final) + '</b></td>'
+      + '<td class="' + (r.combined_cagr>=0?'good':'bad') + '">' + fmtPct(r.combined_cagr, true) + '</td>'
+      + '<td class="bad">' + fmtPct(r.combined_mdd) + '</td>'
+      + '</tr>';
+  });
+}
+
+function renderEquity(){
+  if (chart) chart.destroy();
+  const ref = DATA['r-yearly'];
+  const labels = ref.ds_dates;
+  const datasets = STRATS.map(function(s){
+    const r = DATA[s.key];
+    return {
+      label: r.label, data: r.ds_curve,
+      borderColor: s.color, borderWidth: s.key === 'bh' ? 1.5 : 1.8,
+      pointRadius: 0, fill: false, tension: 0.1, borderDash: s.dash,
+    };
+  });
+  chart = new Chart(document.getElementById('equityChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ type: (curScale === 'log' ? 'logarithmic' : 'linear'),
+            ticks:{ callback:function(v){return fmt$(v);} } }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end' },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+fmt$(c.parsed.y); } } }
+      }
+    }
+  });
+}
+
+function renderDD(){
+  if (ddChart) ddChart.destroy();
+  const ref = DATA['r-yearly'];
+  const labels = ref.ds_dates;
+  const datasets = STRATS.map(function(s){
+    const r = DATA[s.key];
+    return {
+      label: r.label, data: buildDD(r.ds_curve),
+      borderColor: s.color, borderWidth: 1.5,
+      pointRadius: 0, fill: false, tension: 0.1, borderDash: s.dash,
+    };
+  });
+  ddChart = new Chart(document.getElementById('ddChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ ticks:{ callback:function(v){return v.toFixed(0)+'%';} }, max:0 }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end' },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+c.parsed.y.toFixed(2)+'%'; } } }
+      }
+    }
+  });
+}
+
+function init(){
+  renderOverview();
+  renderEquity();
+  renderDD();
+  document.querySelectorAll('#scaleSeg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#scaleSeg button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      curScale = b.dataset.v;
+      renderEquity();
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

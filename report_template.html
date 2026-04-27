@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>종사종팔4 백테스트 — SOXL vs TQQQ</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  :root {
+    --bg: #fafafa; --card: #ffffff; --border: #e5e7eb; --text: #111827;
+    --muted: #6b7280; --accent: #2563eb; --good: #16a34a; --bad: #dc2626;
+    --soxl: #dc2626; --tqqq: #2563eb; --under: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text);
+         font-family: -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+         margin: 0; padding: 24px; line-height: 1.5; }
+  .container { max-width: 1280px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 32px 0 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 16px; margin: 18px 0 8px; color: var(--muted); }
+  p { margin: 6px 0; color: #374151; }
+  .subtitle { color: var(--muted); margin-bottom: 24px; }
+  .controls { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+              padding: 12px 16px; background: var(--card); border: 1px solid var(--border);
+              border-radius: 8px; align-items: center; }
+  .controls label { font-size: 13px; color: var(--muted); margin-right: 6px; }
+  select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+           background: white; font-size: 14px; cursor: pointer; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .seg button { background: white; border: 0; padding: 6px 14px; font-size: 14px; cursor: pointer;
+                color: var(--muted); border-right: 1px solid var(--border); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.active { background: var(--accent); color: white; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase;
+                letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-val { font-size: 22px; font-weight: 600; }
+  .stat-val.good { color: var(--good); }
+  .stat-val.bad { color: var(--bad); }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .chart-wrap { background: var(--card); border: 1px solid var(--border);
+                border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .chart-wrap canvas { width: 100% !important; height: 380px !important; }
+  table { width: 100%; border-collapse: collapse; background: var(--card);
+          border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); font-size: 13px; }
+  th { background: #f9fafb; font-weight: 600; color: var(--muted); text-transform: uppercase;
+       letter-spacing: 0.5px; font-size: 11px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:last-child td { border-bottom: none; }
+  td.good { color: var(--good); font-weight: 500; }
+  td.bad { color: var(--bad); font-weight: 500; }
+  .rules { background: var(--card); border: 1px solid var(--border);
+           border-radius: 8px; padding: 16px 20px; font-size: 14px; }
+  .rules ol { padding-left: 20px; margin: 6px 0; }
+  .rules li { margin: 4px 0; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px;
+           background: #eff6ff; color: var(--accent); margin-left: 4px; }
+  .footer { color: var(--muted); font-size: 12px; margin-top: 28px; text-align: center; }
+  .yearly-cmp td.good { background: #f0fdf4; }
+  .yearly-cmp td.bad  { background: #fef2f2; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px;
+          font-weight: 600; color: white; }
+  .pill.soxl { background: var(--soxl); }
+  .pill.tqqq { background: var(--tqqq); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>종사종팔4 백테스트 — SOXL vs TQQQ 비교</h1>
+  <p class="subtitle">
+    원본 출처: <a href="https://sangsookim01.tistory.com/" target="_blank">sangsookim01.tistory.com</a>
+    · 데이터: yfinance (split-adjusted Close) · 분수 주식 · 수수료 0.03%
+  </p>
+
+  <div class="rules">
+    <strong>매매 규칙 (종사종팔4)</strong>
+    <ol>
+      <li><b>일별 목표투자금</b> = 총자본 / 10</li>
+      <li><b>매수</b>: 매일 종가에 일별 목표투자금만큼 매수 — <span class="badge">v4: 매도 발생일은 매수 금지</span></li>
+      <li><b>매도(익절)</b>: 매수가 +2.7% 에 종가 LOC 매도 (매수 후 1~9 거래일)</li>
+      <li><b>손절</b>: 매수 후 10거래일에 무조건 MOC 종가매도</li>
+      <li><b>복리</b>: 지난 20~10일간 실현이익의 70% 만큼 일별 목표투자금 증액 <span class="badge">v4: 70%</span></li>
+    </ol>
+  </div>
+
+  <h2>SOXL vs TQQQ 한눈에 비교 (전체 기간 2010~2024)</h2>
+  <div class="controls" style="margin-bottom: 8px;">
+    <div><label>전체비교 자본</label><select id="ovCapSel"></select></div>
+  </div>
+  <div class="card" style="padding: 0;">
+    <table id="overviewTbl">
+      <thead><tr>
+        <th>종목</th><th>초기자본</th><th>최종자산</th><th>총수익률</th>
+        <th>CAGR</th><th>MDD</th><th>승률</th><th>거래수</th>
+        <th>기초자산 CAGR</th><th>기초자산 MDD</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2>시작 시점에 따른 결과 (종료일: 2024-12-31 고정)</h2>
+  <p style="color:var(--muted); font-size:13px;">
+    슬라이더로 시작 월을 바꿔가며 같은 전략과 B&amp;H 가 어떻게 다른 결과를 내는지 확인해보세요.
+    매월 1거래일 시작 기준으로 사전 계산한 결과입니다.
+  </p>
+  <div class="controls">
+    <div><label>종목</label>
+      <span class="seg" id="sliderTickerSeg">
+        <button data-v="SOXL" class="active">SOXL</button>
+        <button data-v="TQQQ">TQQQ</button>
+      </span>
+    </div>
+    <div><label>초기 자본금</label><select id="sliderCapSel"></select></div>
+    <div style="flex: 1; min-width: 280px;">
+      <label>시작 월: <b id="sliderLabel">—</b></label>
+      <input id="startSlider" type="range" min="0" max="0" value="0"
+             style="width: 100%; margin-top: 4px; accent-color: var(--accent);">
+    </div>
+  </div>
+
+  <div class="grid" id="sliderStats"></div>
+
+  <div class="chart-wrap">
+    <h3>전략 vs B&amp;H — 선택한 시작일부터의 자산 추이</h3>
+    <canvas id="sliderChart"></canvas>
+  </div>
+
+  <h2>구간별 상세 (5년 단위)</h2>
+  <div class="controls">
+    <div><label>종목</label>
+      <span class="seg" id="tickerSeg">
+        <button data-v="SOXL" class="active">SOXL</button>
+        <button data-v="TQQQ">TQQQ</button>
+      </span>
+    </div>
+    <div><label>초기 자본금</label><select id="capSel"></select></div>
+    <div><label>기간</label><select id="periodSel"></select></div>
+  </div>
+
+  <div class="grid" id="stats"></div>
+
+  <div class="chart-wrap">
+    <h3>자산 추이 vs 기초자산 Buy & Hold (로그 스케일)</h3>
+    <canvas id="equityChart"></canvas>
+  </div>
+
+  <h2>연도별 수익률</h2>
+  <div class="card" style="padding: 0;">
+    <table class="yearly-cmp">
+      <thead><tr><th>연도</th><th>전략</th><th>기초자산 B&H</th><th>초과수익</th></tr></thead>
+      <tbody id="yearlyBody"></tbody>
+    </table>
+  </div>
+
+  <h2>4구간 요약 (선택 종목/자본)</h2>
+  <div class="card" style="padding: 0;">
+    <table>
+      <thead><tr>
+        <th>기간</th><th>최종자산</th><th>총수익률</th><th>CAGR</th><th>MDD</th>
+        <th>승률</th><th>거래수</th><th>평균보유일</th>
+        <th>기초자산 CAGR</th><th>기초자산 MDD</th>
+      </tr></thead>
+      <tbody id="summaryBody"></tbody>
+    </table>
+  </div>
+
+  <h2>SOXL vs TQQQ 5년 단위 직접 비교 (선택 자본)</h2>
+  <div class="card" style="padding: 0;">
+    <table>
+      <thead><tr>
+        <th>기간</th>
+        <th>SOXL CAGR</th><th>SOXL MDD</th><th>SOXL 최종</th>
+        <th>TQQQ CAGR</th><th>TQQQ MDD</th><th>TQQQ 최종</th>
+      </tr></thead>
+      <tbody id="cmpBody"></tbody>
+    </table>
+  </div>
+
+  <h2>참고: 원본 발표치 vs 본 백테스트</h2>
+  <div class="card">
+    <p>원본 글: <b>SOXL 기준 CAGR 40%, MDD −35%, 승률 80%</b> (2010~2024, 초기 $1,000)</p>
+    <p>본 백테스트(선택 자본, 2010~2024 전체):</p>
+    <ul style="margin:6px 0;">
+      <li>SOXL: <b id="cmpSOXL"></b></li>
+      <li>TQQQ: <b id="cmpTQQQ"></b></li>
+    </ul>
+    <p style="color:var(--muted); font-size:13px; margin-top:10px;">
+      · MDD는 일별 종가 기준 최대 낙폭 — 원본의 측정방식이 일부 다를 수 있음<br>
+      · 분수 주식 거래 가정. 정수 주식만 가능한 환경에서는 결과가 더 낮아질 수 있음<br>
+      · 2022년 SOXL −86%, TQQQ −79% 의 폭락이 MDD 차이의 주요 원인
+    </p>
+  </div>
+
+  <p class="footer">생성일 2026-04-26 · Cowork backtest</p>
+</div>
+
+<script>
+const DATA = __DATA__;
+const SLIDER_DATA = __SLIDER_DATA__;
+const ctx = document.getElementById('equityChart').getContext('2d');
+let chart = null;
+let sliderChart = null;
+let curTicker = 'SOXL';
+let sliderTicker = 'SOXL';
+
+const fmt$ = v => v >= 1e6 ? '$' + (v/1e6).toFixed(2) + 'M'
+                  : v >= 1e3 ? '$' + (v/1e3).toFixed(1) + 'k'
+                  : '$' + v.toFixed(0);
+const fmtPct = (v, signed=false) => ((signed && v>0?'+':'') + v.toFixed(2) + '%');
+
+function renderStats(r) {
+  const items = [
+    ['초기자본', '$' + r.initial_capital.toLocaleString()],
+    ['최종자산', fmt$(r.final_equity)],
+    ['총수익률', fmtPct(r.total_return, true), r.total_return>=0?'good':'bad'],
+    ['CAGR', fmtPct(r.cagr, true), r.cagr>=0?'good':'bad'],
+    ['최대낙폭(MDD)', fmtPct(r.mdd), 'bad'],
+    ['승률', r.win_rate.toFixed(1) + '%'],
+    ['총거래수', r.n_trades.toString(), '', r.n_profit + ' 익절 / ' + r.n_stop + ' 손절'],
+    ['평균보유일', r.avg_hold_days.toFixed(2) + '일'],
+    [curTicker + ' B&H CAGR', fmtPct(r.bh_cagr, true), r.bh_cagr>=0?'good':'bad'],
+    [curTicker + ' B&H MDD', fmtPct(r.bh_mdd), 'bad'],
+  ];
+  document.getElementById('stats').innerHTML = items.map(
+    ([label,val,cls,sub]) =>
+    `<div class="card">
+       <div class="stat-label">${label}</div>
+       <div class="stat-val ${cls||''}">${val}</div>
+       ${sub?`<div class="stat-sub">${sub}</div>`:''}
+     </div>`).join('');
+}
+
+function renderChart(r) {
+  if (chart) chart.destroy();
+  const init = r.initial_capital;
+  const underEq = r.ds_under.map(c => init * c / r.ds_under[0]);
+  const stratColor = curTicker === 'SOXL' ? '#dc2626' : '#2563eb';
+  const stratFill  = curTicker === 'SOXL' ? 'rgba(220,38,38,0.08)' : 'rgba(37,99,235,0.08)';
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: r.ds_dates,
+      datasets: [
+        { label: curTicker + ' 전략 자산', data:r.ds_equity, borderColor:stratColor,
+          backgroundColor:stratFill, borderWidth:2, pointRadius:0, fill:true, tension:0.1 },
+        { label: curTicker + ' B&H', data:underEq, borderColor:'#94a3b8',
+          borderWidth:1.5, pointRadius:0, fill:false, borderDash:[4,4] },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{type:'time', time:{unit:'year'}, grid:{display:false}},
+        y:{type:'logarithmic', ticks:{callback:v=>fmt$(v)}}
+      },
+      plugins:{
+        legend:{position:'top', align:'end'},
+        tooltip:{callbacks:{label: c=>c.dataset.label+': '+fmt$(c.parsed.y)}},
+      }
+    }
+  });
+}
+
+function renderYearly(r) {
+  const tbody = document.getElementById('yearlyBody');
+  tbody.innerHTML = '';
+  Object.entries(r.yearly).forEach(([y, v]) => {
+    const s = v.strategy*100, h = v.soxl*100, ex = s - h;
+    tbody.innerHTML += `<tr>
+      <td>${y}</td>
+      <td class="${s>=0?'good':'bad'}">${fmtPct(s, true)}</td>
+      <td class="${h>=0?'good':'bad'}">${fmtPct(h, true)}</td>
+      <td class="${ex>=0?'good':'bad'}">${fmtPct(ex, true)}</td>
+    </tr>`;
+  });
+}
+
+function renderSummary(ticker, cap) {
+  const tbody = document.getElementById('summaryBody');
+  tbody.innerHTML = '';
+  DATA[ticker][cap].forEach(r => {
+    tbody.innerHTML += `<tr>
+      <td>${r.label}</td>
+      <td>${fmt$(r.final_equity)}</td>
+      <td class="${r.total_return>=0?'good':'bad'}">${fmtPct(r.total_return, true)}</td>
+      <td class="${r.cagr>=0?'good':'bad'}">${fmtPct(r.cagr, true)}</td>
+      <td class="bad">${fmtPct(r.mdd)}</td>
+      <td>${r.win_rate.toFixed(1)}%</td>
+      <td>${r.n_trades}</td>
+      <td>${r.avg_hold_days.toFixed(2)}</td>
+      <td class="${r.bh_cagr>=0?'good':'bad'}">${fmtPct(r.bh_cagr, true)}</td>
+      <td class="bad">${fmtPct(r.bh_mdd)}</td>
+    </tr>`;
+  });
+}
+
+function renderCompare(cap) {
+  const tbody = document.getElementById('cmpBody');
+  tbody.innerHTML = '';
+  const labels = DATA.SOXL[cap].map(r => r.label);
+  labels.forEach(label => {
+    const s = DATA.SOXL[cap].find(r => r.label === label);
+    const t = DATA.TQQQ[cap].find(r => r.label === label);
+    if (!s || !t) return;
+    tbody.innerHTML += `<tr>
+      <td>${label}</td>
+      <td class="${s.cagr>=0?'good':'bad'}">${fmtPct(s.cagr, true)}</td>
+      <td class="bad">${fmtPct(s.mdd)}</td>
+      <td>${fmt$(s.final_equity)}</td>
+      <td class="${t.cagr>=0?'good':'bad'}">${fmtPct(t.cagr, true)}</td>
+      <td class="bad">${fmtPct(t.mdd)}</td>
+      <td>${fmt$(t.final_equity)}</td>
+    </tr>`;
+  });
+}
+
+function renderOverview(cap) {
+  const tbody = document.querySelector('#overviewTbl tbody');
+  tbody.innerHTML = '';
+  ['SOXL', 'TQQQ'].forEach(tkr => {
+    const full = DATA[tkr][cap].find(r => r.label.includes('full'));
+    if (!full) return;
+    const cls = tkr === 'SOXL' ? 'soxl' : 'tqqq';
+    tbody.innerHTML += `<tr>
+      <td><span class="pill ${cls}">${tkr}</span></td>
+      <td>$${full.initial_capital.toLocaleString()}</td>
+      <td>${fmt$(full.final_equity)}</td>
+      <td class="${full.total_return>=0?'good':'bad'}">${fmtPct(full.total_return, true)}</td>
+      <td class="${full.cagr>=0?'good':'bad'}">${fmtPct(full.cagr, true)}</td>
+      <td class="bad">${fmtPct(full.mdd)}</td>
+      <td>${full.win_rate.toFixed(1)}%</td>
+      <td>${full.n_trades}</td>
+      <td class="${full.bh_cagr>=0?'good':'bad'}">${fmtPct(full.bh_cagr, true)}</td>
+      <td class="bad">${fmtPct(full.bh_mdd)}</td>
+    </tr>`;
+  });
+}
+
+function setCmpText(cap) {
+  ['SOXL', 'TQQQ'].forEach(tkr => {
+    const full = DATA[tkr][cap].find(r => r.label.includes('full'));
+    document.getElementById('cmp'+tkr).innerHTML = full ?
+      `CAGR ${fmtPct(full.cagr, true)}, MDD ${fmtPct(full.mdd)}, 승률 ${full.win_rate.toFixed(1)}% (최종 ${fmt$(full.final_equity)})` : '-';
+  });
+}
+
+function renderSlider() {
+  const cap = document.getElementById('sliderCapSel').value;
+  const idx = parseInt(document.getElementById('startSlider').value);
+  const runs = SLIDER_DATA[sliderTicker][cap];
+  const r = runs[idx];
+  if (!r) return;
+
+  document.getElementById('sliderLabel').textContent = r.start_date + '  (보유기간 ' + r.years.toFixed(1) + '년)';
+
+  const items = [
+    ['시작일', r.start_date],
+    ['보유기간', r.years.toFixed(1) + '년'],
+    ['전략 최종', fmt$(r.final_equity)],
+    [

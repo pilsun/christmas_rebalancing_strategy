@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>QQQ 1x 전략 백테스트 — 1995~2024</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  :root { --bg:#fafafa; --card:#fff; --border:#e5e7eb; --text:#111827;
+          --muted:#6b7280; --accent:#0d9488; --good:#16a34a; --bad:#dc2626;
+          --bh:#0d9488;
+          --c1:#7c3aed; --c2:#16a34a; --c3:#0ea5e9; --c4:#a855f7;
+          --c5:#f59e0b; --c6:#ec4899; --c7:#dc2626; --c8:#2563eb; }
+  * { box-sizing: border-box; }
+  body { background:var(--bg); color:var(--text);
+         font-family:-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+         margin:0; padding:24px; line-height:1.5; }
+  .container { max-width:1280px; margin:0 auto; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:32px 0 12px; padding-top:8px; border-top:1px solid var(--border); }
+  h3 { font-size:16px; margin:18px 0 8px; color:var(--muted); }
+  p  { margin:6px 0; color:#374151; }
+  .subtitle { color:var(--muted); margin-bottom:24px; }
+  .controls { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap;
+              padding:12px 16px; background:var(--card); border:1px solid var(--border);
+              border-radius:8px; align-items:center; }
+  .controls label { font-size:13px; color:var(--muted); margin-right:6px; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .seg button { background:white; border:0; padding:6px 14px; font-size:14px; cursor:pointer;
+                color:var(--muted); border-right:1px solid var(--border); }
+  .seg button:last-child { border-right:0; }
+  .seg button.active { background:var(--accent); color:white; }
+  select { padding:6px 10px; border:1px solid var(--border); border-radius:6px; background:white; font-size:14px; cursor:pointer; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; }
+  .chart-wrap { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; margin-top:16px; }
+  .chart-wrap canvas { width:100% !important; height:430px !important; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  th, td { padding:10px 12px; text-align:right; border-bottom:1px solid var(--border); font-size:13px; }
+  th { background:#f9fafb; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; font-size:11px; }
+  th:first-child, td:first-child { text-align:left; }
+  tr:last-child td { border-bottom:none; }
+  td.good { color:var(--good); font-weight:500; }
+  td.bad  { color:var(--bad);  font-weight:500; }
+  tr.win-row { background:#f0fdf4; }
+  .rules { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px 20px; font-size:14px; }
+  .rules ul, .rules ol { padding-left:20px; margin:6px 0; }
+  .rules li { margin:4px 0; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px;
+           background:#fef3c7; color:#92400e; margin-left:4px; }
+  .footer { color:var(--muted); font-size:12px; margin-top:28px; text-align:center; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px;
+          font-weight:600; color:white; }
+  .pill.bh { background:#0d9488; }
+  .pill.j4 { background:var(--c1); }
+  .pill.r-monthly { background:var(--c2); }
+  .pill.r-quarterly { background:var(--c3); }
+  .pill.r-yearly { background:var(--c4); }
+  .pill.r-event10 { background:var(--c5); }
+  .pill.r-event20 { background:var(--c6); }
+  .pill.m20 { background:var(--c7); }
+  .pill.m40 { background:var(--c8); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>QQQ 1x 전략 백테스트 — 1995~2024 (30년)</h1>
+  <p class="subtitle">
+    동일 전략들을 1배 QQQ에 적용. 초기 $100k · 분수 주식 · 수수료 0.03% · 현금 이자 0%
+    <span class="badge">TQQQ 리포트와 별개</span>
+  </p>
+
+  <div class="rules">
+    <strong>QQQ 데이터 구성</strong>
+    <ul>
+      <li><b>1995-01-03 ~ 1999-03-09</b>: ^NDX 일별 수익률 (QQQ 출시 전 4년) — 프록시</li>
+      <li><b>1999-03-10 ~ 2024-12-31</b>: 실제 QQQ 일별 수익률 (25.8년)</li>
+      <li>0.20%/년 드래그 (QQQ 비용비) 적용</li>
+      <li>OHLC 정합성 유지 (인트라데이 비율을 그대로 사용)</li>
+    </ul>
+  </div>
+
+  <div class="rules">
+    <strong>이 백테스트 핵심 — TQQQ vs QQQ 차이</strong>
+    <ul>
+      <li>QQQ는 <b>1배 (no leverage)</b>, 변동성 잠식 없음</li>
+      <li>30년 누적: $25 → $1,202 (48배)</li>
+      <li>2000 닷컴 정점($291) → 2002 바닥($49) = -83% 낙폭 (TQQQ는 -99.94%)</li>
+      <li>2008 금융위기 또 -49% 낙폭</li>
+      <li>이런 환경에서 동일 전략이 어떻게 작동하는지 검증</li>
+    </ul>
+  </div>
+
+  <h2>전체 비교 표 (정렬: 30년 최종 자산 내림차순)</h2>
+  <div class="card" style="padding:0;">
+    <table id="overviewTbl">
+      <thead><tr>
+        <th>전략</th><th>최종자산</th><th>총수익</th>
+        <th>CAGR</th><th>MDD</th><th>Calmar</th><th>비고</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2>자산 추이 (모든 전략 한눈에)</h2>
+  <div class="controls">
+    <div><label>스케일</label>
+      <span class="seg" id="scaleSeg">
+        <button data-v="log" class="active">로그</button>
+        <button data-v="linear">선형</button>
+      </span>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <canvas id="equityChart"></canvas>
+  </div>
+  <div class="chart-wrap">
+    <h3>낙폭 (Drawdown) 비교</h3>
+    <canvas id="ddChart"></canvas>
+  </div>
+
+  <h2>핵심 인사이트 — TQQQ vs QQQ의 결정적 차이</h2>
+  <div class="rules">
+    <ol>
+      <li><b>QQQ에선 B&amp;H가 압도적 승자</b>: $100k → $4.8M (CAGR +13.8%). 다른 모든 전략 압도. TQQQ 30년에선 50:50 연 1회가 B&amp;H를 4배 압도했지만 QQQ에선 정반대.</li>
+      <li><b>50:50 리밸런싱은 1배 자산에서 큰 효과 없음</b>: 절반이 항상 현금에 묶여 있어 장기 상승의 절반만 캡처. CAGR 7~8%로 B&amp;H의 절반.</li>
+      <li><b>"리밸런싱의 이득은 변동성에 비례"</b> — 3배 레버리지 ETF(TQQQ)는 큰 폭의 사이클이 자주 일어나 50:50이 거품 정점에서 자동 현금화 가능. 1배(QQQ)는 변동폭이 1/3이라 사이클당 수익이 적음.</li>
+      <li><b>무한매수법은 거의 작동 안 함</b>: TQQQ 파라미터(+15% 매도)를 QQQ에 그대로 쓰면 매도 트리거가 거의 안 일어남. 30년에 1 cycle만 발생.</li>
+      <li><b>그러나 위험조정으로는 50:50이 우월</b>: B&amp;H Calmar 0.17, 50:50 연간 Calmar 0.15. 비등하지만 50:50의 MDD가 -55%로 훨씬 견딜만함 (B&amp;H -83%).</li>
+      <li><b>3배 레버리지 ETF의 진짜 매력?</b> 단순 보유는 변동성 잠식으로 1배 대비 큰 우위 없음(30년 TQQQ B&amp;H $15M vs QQQ B&amp;H $4.8M = 3.1배), 그러나 50:50 리밸런싱과 결합하면 폭발적 수익($61.8M = 12배). <b>레버리지의 가치는 "리밸런싱 받침"이 있을 때만</b>.</li>
+    </ol>
+  </div>
+
+  <h2>연도별 수익률 (선택 전략)</h2>
+  <div class="controls">
+    <div><label>전략</label>
+      <select id="yearlyStratSel"></select>
+    </div>
+  </div>
+  <div class="card" style="padding:0;">
+    <table>
+      <thead><tr><th>연도</th><th>전략</th><th>QQQ B&amp;H</th><th>초과수익</th></tr></thead>
+      <tbody id="yearlyBody"></tbody>
+    </table>
+  </div>
+
+  <p class="footer">생성일 2026-04-26 · QQQ 1x 30년 전략 백테스트</p>
+</div>
+
+<script id="js-main">
+const DATA = __DATA__;
+
+const STRATS = [
+  { key: 'bh',          label: 'QQQ B&H (1x)',          color: '#0d9488', dash: [4,4] },
+  { key: 'jongsa4',     label: '종사종팔4',              color: '#7c3aed', dash: [] },
+  { key: 'r-monthly',   label: '50:50 월간',            color: '#16a34a', dash: [] },
+  { key: 'r-quarterly', label: '50:50 분기',            color: '#0ea5e9', dash: [] },
+  { key: 'r-yearly',    label: '50:50 연간',            color: '#a855f7', dash: [] },
+  { key: 'r-event10',   label: '50:50 이벤트10%p',      color: '#f59e0b', dash: [] },
+  { key: 'r-event20',   label: '50:50 이벤트20%p',      color: '#ec4899', dash: [] },
+  { key: 'm20',         label: '무한매수 20분할',        color: '#dc2626', dash: [] },
+  { key: 'm40',         label: '무한매수 40분할',        color: '#2563eb', dash: [] },
+];
+
+let chart = null, ddChart = null;
+let curScale = 'log';
+
+const fmt$ = function(v){
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(2) + 'M';
+  if (v >= 1e3) return '$' + (v/1e3).toFixed(1) + 'k';
+  return '$' + v.toFixed(0);
+};
+const fmtPct = function(v, signed){
+  return ((signed && v>0?'+':'') + v.toFixed(2) + '%');
+};
+
+function getResult(key){
+  if (key === 'bh') {
+    const j = DATA.jongsa4;
+    return {
+      cagr: j.bh_cagr, mdd: j.bh_mdd,
+      final_equity: j.initial_capital * (1 + j.bh_return/100),
+      total_return: j.bh_return,
+      dates: j.dates,
+      equity_curve: DATA.rebalance.monthly.bh_curve || [],
+      yearly: null,
+      note: '1배 보유',
+    };
+  }
+  if (key === 'jongsa4') return Object.assign({note:'+2.7% LOC 매도'}, DATA.jongsa4);
+  if (key.startsWith('r-')) {
+    const mode = key.slice(2);
+    const r = DATA.rebalance[mode];
+    return Object.assign({note: 'rebal=' + r.n_rebalances + '회'}, r);
+  }
+  if (key === 'm20') return Object.assign({note: 'cycles=' + DATA.muhan['20'].n_cycles + ', rev=' + DATA.muhan['20'].n_reverse_entries}, DATA.muhan['20']);
+  if (key === 'm40') return Object.assign({note: 'cycles=' + DATA.muhan['40'].n_cycles + ', rev=' + DATA.muhan['40'].n_reverse_entries}, DATA.muhan['40']);
+  return null;
+}
+
+function calmar(cagr, mdd){
+  return mdd === 0 ? 0 : Math.abs(cagr / mdd);
+}
+function downsample(arr, every){
+  const out = [];
+  for (let i=0; i<arr.length; i+=every) out.push(arr[i]);
+  return out;
+}
+function buildDD(equity){
+  let peak = equity[0];
+  return equity.map(function(e){
+    if (e > peak) peak = e;
+    return (e/peak - 1) * 100;
+  });
+}
+function pillFor(key){
+  if (key === 'bh') return 'bh';
+  if (key === 'jongsa4') return 'j4';
+  if (key === 'm20') return 'm20';
+  if (key === 'm40') return 'm40';
+  return key;
+}
+
+function renderOverview(){
+  const tbody = document.querySelector('#overviewTbl tbody');
+  tbody.innerHTML = '';
+  const sorted = STRATS.slice().sort(function(a,b){
+    return getResult(b.key).final_equity - getResult(a.key).final_equity;
+  });
+  sorted.forEach(function(s, i){
+    const r = getResult(s.key);
+    const cag = r.cagr;
+    const cal = calmar(cag, r.mdd);
+    const total = r.total_return !== undefined ? r.total_return : ((r.final_equity / DATA.jongsa4.initial_capital - 1) * 100);
+    const cls = i === 0 ? 'win-row' : '';
+    tbody.innerHTML += '<tr class="' + cls + '">'
+      + '<td><span class="pill ' + pillFor(s.key) + '">' + s.label + '</span>'
+        + (i === 0 ? ' <b style="color:var(--good);">🏆 1위</b>' : '') + '</td>'
+      + '<td><b>' + fmt$(r.final_equity) + '</b></td>'
+      + '<td class="' + (total>=0?'good':'bad') + '">' + fmtPct(total, true) + '</td>'
+      + '<td class="' + (cag>=0?'good':'bad') + '">' + fmtPct(cag, true) + '</td>'
+      + '<td class="bad">' + fmtPct(r.mdd) + '</td>'
+      + '<td>' + cal.toFixed(2) + '</td>'
+      + '<td style="color:var(--muted); font-size:12px;">' + (r.note || '') + '</td>'
+      + '</tr>';
+  });
+}
+
+function renderEquity(){
+  if (chart) chart.destroy();
+  const ds = 5;
+  const refDates = DATA.jongsa4.dates;
+  const labels = downsample(refDates, ds);
+  const datasets = [];
+  STRATS.forEach(function(s){
+    const r = getResult(s.key);
+    const eq = r.equity_curve;
+    if (!eq || eq.length === 0) return;
+    datasets.push({
+      label: s.label, data: downsample(eq, ds),
+      borderColor: s.color, borderWidth: s.key === 'bh' ? 2 : 1.6,
+      pointRadius: 0, fill: false, tension: 0.1, borderDash: s.dash,
+    });
+  });
+  chart = new Chart(document.getElementById('equityChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ type: (curScale === 'log' ? 'logarithmic' : 'linear'),
+            ticks:{ callback:function(v){return fmt$(v);} } }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end' },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+fmt$(c.parsed.y); } } }
+      }
+    }
+  });
+}
+
+function renderDD(){
+  if (ddChart) ddChart.destroy();
+  const ds = 5;
+  const refDates = DATA.jongsa4.dates;
+  const labels = downsample(refDates, ds);
+  const datasets = [];
+  STRATS.forEach(function(s){
+    const r = getResult(s.key);
+    const eq = r.equity_curve;
+    if (!eq || eq.length === 0) return;
+    const dd = buildDD(eq);
+    datasets.push({
+      label: s.label, data: downsample(dd, ds),
+      borderColor: s.color, borderWidth: 1.5,
+      pointRadius: 0, fill: false, tension: 0.1, borderDash: s.dash,
+    });
+  });
+  ddChart = new Chart(document.getElementById('ddChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ ticks:{ callback:function(v){return v.toFixed(0)+'%';} }, max:0 }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end' },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+c.parsed.y.toFixed(2)+'%'; } } }
+      }
+    }
+  });
+}
+
+function renderYearly(stratKey){
+  const tbody = document.getElementById('yearlyBody');
+  tbody.innerHTML = '';
+  let yearly = null;
+  if (stratKey === 'jongsa4') yearly = DATA.jongsa4.yearly;
+  else if (stratKey.startsWith('r-')) yearly = DATA.rebalance[stratKey.slice(2)].yearly;
+  else if (stratKey === 'm20') yearly = DATA.muhan['20'].yearly;
+  else if (stratKey === 'm40') yearly = DATA.muhan['40'].yearly;
+  if (!yearly) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--muted);">데이터 없음</td></tr>';
+    return;
+  }
+  Object.keys(yearly).forEach(function(y){
+    const v = yearly[y];
+    const s  = (v.strategy !== undefined ? v.strategy : 0) * 100;
+    const bh = (v.bh !== undefined ? v.bh : (v.soxl !== undefined ? v.soxl : 0)) * 100;
+    const ex = s - bh;
+    const cls = function(x){ return x>=0?'good':'bad'; };
+    tbody.innerHTML += '<tr>'
+      + '<td>' + y + '</td>'
+      + '<td class="' + cls(s)  + '">' + fmtPct(s,  true) + '</td>'
+      + '<td class="' + cls(bh) + '">' + fmtPct(bh, true) + '</td>'
+      + '<td class="' + cls(ex) + '">' + fmtPct(ex, true) + '</td>'
+      + '</tr>';
+  });
+}
+
+function init(){
+  renderOverview();
+  renderEquity();
+  renderDD();
+  const sel = document.getElementById('yearlyStratSel');
+  STRATS.forEach(function(s){
+    if (s.key === 'bh') return;
+    sel.innerHTML += '<option value="' + s.key + '">' + s.label + '</option>';
+  });
+  sel.value = 'r-yearly';
+  sel.addEventListener('change', function(){ renderYearly(sel.value); });
+  renderYearly(sel.value);
+  document.querySelectorAll('#scaleSeg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#scaleSeg button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      curScale = b.dataset.v;
+      renderEquity();
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>50:50 리밸런싱 백테스트 — TQQQ vs SOXL vs KOSPI</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  :root { --bg:#fafafa; --card:#fff; --border:#e5e7eb; --text:#111827;
+          --muted:#6b7280; --accent:#2563eb; --good:#16a34a; --bad:#dc2626;
+          --tqqq:#2563eb; --soxl:#dc2626; --kospi:#0891b2; --bh:#94a3b8;
+          --c1:#16a34a; --c2:#0ea5e9; --c3:#a855f7; --c4:#f59e0b; --c5:#ec4899; }
+  * { box-sizing: border-box; }
+  body { background:var(--bg); color:var(--text);
+         font-family:-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+         margin:0; padding:24px; line-height:1.5; }
+  .container { max-width:1280px; margin:0 auto; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:32px 0 12px; padding-top:8px; border-top:1px solid var(--border); }
+  h3 { font-size:16px; margin:18px 0 8px; color:var(--muted); }
+  p  { margin:6px 0; color:#374151; }
+  .subtitle { color:var(--muted); margin-bottom:24px; }
+  .controls { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap;
+              padding:12px 16px; background:var(--card); border:1px solid var(--border);
+              border-radius:8px; align-items:center; }
+  .controls label { font-size:13px; color:var(--muted); margin-right:6px; }
+  select { padding:6px 10px; border:1px solid var(--border); border-radius:6px;
+           background:white; font-size:14px; cursor:pointer; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .seg button { background:white; border:0; padding:6px 14px; font-size:14px; cursor:pointer;
+                color:var(--muted); border-right:1px solid var(--border); }
+  .seg button:last-child { border-right:0; }
+  .seg button.active { background:var(--accent); color:white; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; }
+  .stat-label { font-size:12px; color:var(--muted); text-transform:uppercase;
+                letter-spacing:0.5px; margin-bottom:6px; }
+  .stat-val { font-size:22px; font-weight:600; }
+  .stat-val.good { color:var(--good); }
+  .stat-val.bad { color:var(--bad); }
+  .stat-sub { font-size:12px; color:var(--muted); margin-top:4px; }
+  .chart-wrap { background:var(--card); border:1px solid var(--border);
+                border-radius:8px; padding:16px; margin-top:16px; }
+  .chart-wrap canvas { width:100% !important; height:380px !important; }
+  table { width:100%; border-collapse:collapse; background:var(--card);
+          border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  th, td { padding:10px 12px; text-align:right; border-bottom:1px solid var(--border); font-size:13px; }
+  th { background:#f9fafb; font-weight:600; color:var(--muted); text-transform:uppercase;
+       letter-spacing:0.5px; font-size:11px; }
+  th:first-child, td:first-child { text-align:left; }
+  tr:last-child td { border-bottom:none; }
+  td.good { color:var(--good); font-weight:500; }
+  td.bad  { color:var(--bad);  font-weight:500; }
+  .rules { background:var(--card); border:1px solid var(--border);
+           border-radius:8px; padding:16px 20px; font-size:14px; }
+  .rules ol { padding-left:20px; margin:6px 0; }
+  .rules li { margin:4px 0; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px;
+           background:#eff6ff; color:var(--accent); margin-left:4px; }
+  .footer { color:var(--muted); font-size:12px; margin-top:28px; text-align:center; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px;
+          font-weight:600; color:white; }
+  .pill.tqqq  { background:var(--tqqq); }
+  .pill.soxl  { background:var(--soxl); }
+  .pill.kospi { background:var(--kospi); }
+  .pill.bh    { background:var(--bh); }
+  .pill.monthly   { background:var(--c1); }
+  .pill.quarterly { background:var(--c2); }
+  .pill.yearly    { background:var(--c3); }
+  .pill.event10   { background:var(--c4); }
+  .pill.event20   { background:var(--c5); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>50:50 리밸런싱 백테스트 — TQQQ · SOXL · KOSPI</h1>
+  <p class="subtitle">
+    데이터: yfinance (split-adjusted Close) · 분수 주식 · 수수료 0.03% · 현금 이자 0%
+    · 기본 자본 $100,000 (모든 결과는 자본에 정확히 비례)
+    · TQQQ/SOXL: 2010~2024 · KOSPI: 2002~2022 (박스권 검증용)
+  </p>
+
+  <div class="rules">
+    <strong>전략 규칙</strong>
+    <ol>
+      <li>초기 자산 50% 주식(TQQQ/SOXL/KOSPI) + 50% 현금</li>
+      <li>리밸런싱 시 다시 50:50 비율로 조정 (현금→주식 매수, 또는 주식→현금 매도)</li>
+      <li>리밸런싱 모드 5종:
+        <ul>
+          <li><span class="pill monthly">월간</span> 매월 첫 거래일</li>
+          <li><span class="pill quarterly">분기</span> 매 분기 첫 거래일</li>
+          <li><span class="pill yearly">연간</span> 매년 첫 거래일</li>
+          <li><span class="pill event10">이벤트 10%p</span> 비율이 55:45 이상 벌어지면</li>
+          <li><span class="pill event20">이벤트 20%p</span> 비율이 60:40 이상 벌어지면</li>
+        </ul>
+      </li>
+      <li>벤치마크: 100% 주식 Buy &amp; Hold</li>
+    </ol>
+  </div>
+
+  <h2>전체 비교 표 (초기 $100k)</h2>
+  <div class="card" style="padding:0;">
+    <table id="overviewTbl">
+      <thead><tr>
+        <th>종목</th><th>전략</th><th>최종자산</th><th>총수익</th>
+        <th>CAGR</th><th>MDD</th><th>Calmar</th><th>리밸런싱 횟수</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p style="color:var(--muted); font-size:13px; margin-top:6px;">
+    Calmar = CAGR ÷ |MDD| — 낙폭 대비 수익률. 높을수록 위험조정 성과 우수.
+  </p>
+
+  <h2>자산 추이 그래프</h2>
+  <div class="controls">
+    <div><label>종목</label>
+      <span class="seg" id="tickerSeg">
+        <button data-v="TQQQ" class="active">TQQQ</button>
+        <button data-v="SOXL">SOXL</button>
+        <button data-v="KOSPI">KOSPI</button>
+      </span>
+    </div>
+    <div><label>스케일</label>
+      <span class="seg" id="scaleSeg">
+        <button data-v="log" class="active">로그</button>
+        <button data-v="linear">선형</button>
+      </span>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <h3>모든 리밸런싱 모드 + B&amp;H 비교</h3>
+    <canvas id="equityChart"></canvas>
+  </div>
+  <div class="chart-wrap">
+    <h3>낙폭 (Drawdown) 비교</h3>
+    <canvas id="ddChart"></canvas>
+  </div>
+
+  <h2>주식 비중 추이</h2>
+  <p style="color:var(--muted); font-size:13px;">
+    50%선에서 얼마나 벗어났는지 확인. 모드별 리밸런싱 빈도에 따라 진폭이 다름.
+  </p>
+  <div class="chart-wrap">
+    <canvas id="pctChart"></canvas>
+  </div>
+
+  <h2>모드별 상세 통계 (선택 종목)</h2>
+  <div class="grid" id="stats"></div>
+
+  <h2>연도별 수익률</h2>
+  <div class="card" style="padding:0;">
+    <table>
+      <thead><tr><th>연도</th><th>월</th><th>분기</th><th>연</th><th>이벤트10%p</th><th>이벤트20%p</th><th>B&amp;H</th></tr></thead>
+      <tbody id="yearlyBody"></tbody>
+    </table>
+  </div>
+
+  <p class="footer">생성일 2026-04-26 · 50:50 자산:현금 리밸런싱 백테스트</p>
+</div>
+
+<script id="js-main">
+const DATA = __DATA__;
+const TICKERS = ['TQQQ', 'SOXL', 'KOSPI'];
+const MODES   = ['monthly', 'quarterly', 'yearly', 'event10', 'event20'];
+const MODE_LABELS = { monthly:'월간', quarterly:'분기', yearly:'연간',
+                      event10:'이벤트 10%p', event20:'이벤트 20%p' };
+const MODE_COLORS = { monthly:'#16a34a', quarterly:'#0ea5e9', yearly:'#a855f7',
+                      event10:'#f59e0b', event20:'#ec4899' };
+const BH_COLOR = '#94a3b8';
+let chart = null, ddChart = null, pctChart = null;
+let curTicker = 'TQQQ';
+let curScale = 'log';
+
+const fmt$ = function(v){
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(2) + 'M';
+  if (v >= 1e3) return '$' + (v/1e3).toFixed(1) + 'k';
+  return '$' + v.toFixed(0);
+};
+const fmtPct = function(v, signed){
+  return ((signed && v>0?'+':'') + v.toFixed(2) + '%');
+};
+
+function calmar(r){
+  return r.mdd === 0 ? 0 : Math.abs(r.cagr / r.mdd);
+}
+
+function downsample(arr, every){
+  const out = [];
+  for (let i=0; i<arr.length; i+=every) out.push(arr[i]);
+  return out;
+}
+
+function buildDD(equity){
+  let peak = equity[0];
+  return equity.map(function(e){
+    if (e > peak) peak = e;
+    return (e/peak - 1) * 100;
+  });
+}
+
+function renderOverview(){
+  const tbody = document.querySelector('#overviewTbl tbody');
+  tbody.innerHTML = '';
+  TICKERS.forEach(function(tkr){
+    const bh = DATA[tkr].monthly;
+    const tkrCls = tkr.toLowerCase();
+    tbody.innerHTML += '<tr>'
+      + '<td><span class="pill ' + tkrCls + '">' + tkr + '</span></td>'
+      + '<td><span class="pill bh">B&H</span> 100% 주식</td>'
+      + '<td>' + fmt$(bh.bh_final) + '</td>'
+      + '<td class="' + (bh.bh_final>=bh.initial_capital?'good':'bad') + '">'
+        + fmtPct((bh.bh_final/bh.initial_capital - 1)*100, true) + '</td>'
+      + '<td class="' + (bh.bh_cagr>=0?'good':'bad') + '">' + fmtPct(bh.bh_cagr, true) + '</td>'
+      + '<td class="bad">' + fmtPct(bh.bh_mdd) + '</td>'
+      + '<td>' + (bh.bh_cagr / Math.abs(bh.bh_mdd)).toFixed(2) + '</td>'
+      + '<td>—</td>'
+      + '</tr>';
+    MODES.forEach(function(mode){
+      const r = DATA[tkr][mode];
+      tbody.innerHTML += '<tr>'
+        + '<td><span class="pill ' + tkrCls + '">' + tkr + '</span></td>'
+        + '<td><span class="pill ' + mode + '">' + MODE_LABELS[mode] + '</span> 50:50</td>'
+        + '<td>' + fmt$(r.final_equity) + '</td>'
+        + '<td class="' + (r.total_return>=0?'good':'bad') + '">' + fmtPct(r.total_return, true) + '</td>'
+        + '<td class="' + (r.cagr>=0?'good':'bad') + '">' + fmtPct(r.cagr, true) + '</td>'
+        + '<td class="bad">' + fmtPct(r.mdd) + '</td>'
+        + '<td>' + calmar(r).toFixed(2) + '</td>'
+        + '<td>' + r.n_rebalances + '</td>'
+        + '</tr>';
+    });
+  });
+}
+
+function renderEquity(){
+  if (chart) chart.destroy();
+  const ds = 5;
+  const ref = DATA[curTicker].monthly;
+  const labels = downsample(ref.dates, ds);
+  const datasets = [];
+  MODES.forEach(function(mode){
+    const r = DATA[curTicker][mode];
+    datasets.push({
+      label: MODE_LABELS[mode] + ' 리밸런싱',
+      data: downsample(r.equity_curve, ds),
+      borderColor: MODE_COLORS[mode],
+      borderWidth: 1.8, pointRadius: 0, fill: false, tension: 0.1
+    });
+  });
+  datasets.push({
+    label: curTicker + ' B&H', data: downsample(ref.bh_curve, ds),
+    borderColor: BH_COLOR, borderWidth: 1.5, pointRadius: 0,
+    fill: false, borderDash: [4,4]
+  });
+  chart = new Chart(document.getElementById('equityChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ type: (curScale === 'log' ? 'logarithmic' : 'linear'),
+            ticks:{ callback:function(v){return fmt$(v);} } }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end' },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+fmt$(c.parsed.y); } } }
+      }
+    }
+  });
+}
+
+function renderDrawdown(){
+  if (ddChart) ddChart.destroy();
+  const ds = 5;
+  const ref = DATA[curTicker].monthly;
+  const labels = downsample(ref.dates, ds);
+  const datasets = [];
+  MODES.forEach(function(mode){
+    const r = DATA[curTicker][mode];
+    const dd = buildDD(r.equity_curve);
+    datasets.push({
+      label: MODE_LABELS[mode], data: downsample(dd, ds),
+      borderColor: MODE_COLORS[mode], borderWidth: 1.8, pointRadius: 0,
+      fill: false, tension: 0.1
+    });
+  });
+  const bhDD = buildDD(ref.bh_curve);
+  datasets.push({
+    label: curTicker + ' B&H', data: downsample(bhDD, ds),
+    borderColor: BH_COLOR, borderWidth: 1.5, pointRadius: 0,
+    fill: false, borderDash: [4,4]
+  });
+  ddChart = new Chart(document.getElementById('ddChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ ticks:{ callback:function(v){return v.toFixed(0)+'%';} }, max:0 }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end' },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+c.parsed.y.toFixed(2)+'%'; } } }
+      }
+    }
+  });
+}
+
+function renderPct(){
+  if (pctChart) pctChart.destroy();
+  const ds = 5;
+  const ref = DATA[curTicker].monthly;
+  const labels = downsample(ref.dates, ds);
+  const datasets = [];
+  MODES.forEach(function(mode){
+    const r = DATA[curTicker][mode];
+    datasets.push({
+      label: MODE_LABELS[mode], data: downsample(r.stock_pct_curve, ds),
+      borderColor: MODE_COLORS[mode], borderWidth: 1.4, pointRadius: 0,
+      fill: false, tension: 0.05
+    });
+  });
+  pctChart = new Chart(document.getElementById('pctChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ ticks:{ callback:function(v){return v+'%';} }, suggestedMin:0, suggestedMax:100 }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end' },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+c.parsed.y.toFixed(1)+'%'; } } }
+      }
+    }
+  });
+}
+
+function renderStats(){
+  const grid = document.getElementById('stats');
+  grid.innerHTML = '';
+  MODES.forEach(function(mode){
+    const r = DATA[curTicker][mode];
+    grid.innerHTML += '<div class="card">'
+      + '<div class="stat-label"><span class="pill ' + mode + '">'
+        + MODE_LABELS[mode] + '</span> 리밸런싱</div>'
+      + '<div class="stat-val ' + (r.cagr>=0?'good':'bad') + '" style="margin-top:8px;">'
+        + 'CAGR ' + fmtPct(r.cagr, true) + '</div>'
+      + '<div class="stat-sub">MDD <span style="color:var(--bad)">' + fmtPct(r.mdd) + '</span>'
+        + ' · Calmar ' + calmar(r).toFixed(2) + '</div>'
+      + '<div class="stat-sub">최종 ' + fmt$(r.final_equity) + ' · 리밸런싱 ' + r.n_rebalances + '회</div>'
+      + '</div>';
+  });
+}
+
+function renderYearly(){
+  const tbody = document.getElementById('yearlyBody');
+  tbody.innerHTML = '';
+  const years = Object.keys(DATA[curTicker].monthly.yearly);
+  years.forEach(function(y){
+    const m  = DATA[curTicker].monthly.yearly[y].strategy * 100;
+    const q  = DATA[curTicker].quarterly.yearly[y].strategy * 100;
+    const a  = DATA[curTicker].yearly.yearly[y].strategy * 100;
+    const e1 = DATA[curTicker].event10.yearly[y].strategy * 100;
+    const e2 = DATA[curTicker].event20.yearly[y].strategy * 100;
+    const bh = DATA[curTicker].monthly.yearly[y].bh * 100;
+    const cls = function(v){ return v>=0?'good':'bad'; };
+    tbody.innerHTML += '<tr>'
+      + '<td>' + y + '</td>'
+      + '<td class="' + cls(m)  + '">' + fmtPct(m,  true) + '</td>'
+      + '<td class="' + cls(q)  + '">' + fmtPct(q,  true) + '</td>'
+      + '<td class="' + cls(a)  + '">' + fmtPct(a,  true) + '</td>'
+      + '<td class="' + cls(e1) + '">' + fmtPct(e1, true) + '</td>'
+      + '<td class="' + cls(e2) + '">' + fmtPct(e2, true) + '</td>'
+      + '<td class="' + cls(bh) + '">' + fmtPct(bh, true) + '</td>'
+      + '</tr>';
+  });
+}
+
+function refresh(){
+  renderEquity();
+  renderDrawdown();
+  renderPct();
+  renderStats();
+  renderYearly();
+}
+
+function init(){
+  renderOverview();
+  document.querySelectorAll('#tickerSeg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#tickerSeg button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      curTicker = b.dataset.v;
+      refresh();
+    });
+  });
+  document.querySelectorAll('#scaleSeg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#scaleSeg button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      curScale = b.dataset.v;
+      renderEquity();
+    });
+  });
+  refresh();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

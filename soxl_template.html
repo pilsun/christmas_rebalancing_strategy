@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>SOXL 30년 통합 백테스트 — 1995~2024</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  :root { --bg:#fafafa; --card:#fff; --border:#e5e7eb; --text:#111827;
+          --muted:#6b7280; --accent:#dc2626; --good:#16a34a; --bad:#dc2626;
+          --bh:#94a3b8;
+          --c1:#7c3aed; --c2:#16a34a; --c3:#0ea5e9; --c4:#0d9488;
+          --c5:#a855f7; --c6:#f59e0b; --c7:#ec4899;
+          --c8:#dc2626; --c9:#2563eb; }
+  * { box-sizing: border-box; }
+  body { background:var(--bg); color:var(--text);
+         font-family:-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+         margin:0; padding:24px; line-height:1.5; }
+  .container { max-width:1280px; margin:0 auto; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:32px 0 12px; padding-top:8px; border-top:1px solid var(--border); }
+  h3 { font-size:16px; margin:18px 0 8px; color:var(--muted); }
+  p { margin:6px 0; color:#374151; }
+  .subtitle { color:var(--muted); margin-bottom:24px; }
+  .controls { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap;
+              padding:12px 16px; background:var(--card); border:1px solid var(--border);
+              border-radius:8px; align-items:center; }
+  .controls label { font-size:13px; color:var(--muted); margin-right:6px; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .seg button { background:white; border:0; padding:6px 14px; font-size:14px; cursor:pointer;
+                color:var(--muted); border-right:1px solid var(--border); }
+  .seg button:last-child { border-right:0; }
+  .seg button.active { background:var(--accent); color:white; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; }
+  .chart-wrap { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; margin-top:16px; }
+  .chart-wrap canvas { width:100% !important; height:380px !important; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  th, td { padding:10px 12px; text-align:right; border-bottom:1px solid var(--border); font-size:13px; }
+  th { background:#f9fafb; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; font-size:11px; }
+  th:first-child, td:first-child { text-align:left; }
+  tr:last-child td { border-bottom:none; }
+  td.good { color:var(--good); font-weight:500; }
+  td.bad  { color:var(--bad);  font-weight:500; }
+  tr.win-row { background:#f0fdf4; }
+  td.win { background:#f0fdf4; font-weight:500; }
+  .rules { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px 20px; font-size:14px; }
+  .rules ul, .rules ol { padding-left:20px; margin:6px 0; }
+  .rules li { margin:4px 0; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px;
+           background:#fee2e2; color:#991b1b; margin-left:4px; }
+  .footer { color:var(--muted); font-size:12px; margin-top:28px; text-align:center; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px;
+          font-weight:600; color:white; }
+  .pill.bh { background:var(--bh); }
+  .pill.j4 { background:var(--c1); }
+  .pill.r-monthly { background:var(--c2); }
+  .pill.r-quarterly { background:var(--c3); }
+  .pill.r-semi_annual { background:var(--c4); }
+  .pill.r-yearly { background:var(--c5); }
+  .pill.r-event10 { background:var(--c6); }
+  .pill.r-event20 { background:var(--c7); }
+  .pill.m20 { background:var(--c8); }
+  .pill.m40 { background:var(--c9); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>SOXL 30년 통합 백테스트 — 1995~2024</h1>
+  <p class="subtitle">
+    합성 SOXL (3x ^SOX − 2.0%/년 드래그) · 초기 $100k · 분수 주식 · 수수료 0.03% · 현금 이자 0%
+    <span class="badge">SOXL은 2010-03-11 출시</span>
+  </p>
+
+  <div class="rules">
+    <strong>두 시대의 대조 — SOXL의 잔혹한 30년</strong>
+    <ul>
+      <li><b>A 구간 (1995~2009)</b>: 닷컴 거품·붕괴 + 금융위기. ^SOX 1995 시작가 137 → 2000 정점 1333 → 2002 바닥 214 → 2009 바닥 189.
+        합성 SOXL은 $25 시작 → 2000년 정점 $1,464 → 2002년 바닥 $0.17 → 2009년 바닥 $0.0094 (사실상 0).
+        <b>B&amp;H 한 사람은 자본의 99.8% 손실</b>.</li>
+      <li><b>B 구간 (2010~2024)</b>: 미국 빅테크·반도체 슈퍼사이클. 2022년 −86% 한 번의 폭락만 있음. SOXL B&amp;H +27.13% CAGR, 36.5배 가격 회복.</li>
+      <li>전체 16개 데이터 포인트(9 전략 × 2 시대 + B&amp;H 2개)에서 시대별 1위 전략이 완전히 바뀜.</li>
+    </ul>
+  </div>
+
+  <h2>30년 통합 결과 (정렬: 30년 최종 자산 내림차순)</h2>
+  <p style="color:var(--muted); font-size:13px;">
+    A 구간 종료값을 B 구간 시작 자본으로 체이닝. 모든 전략이 자본에 선형이므로 단순 곱셈.
+  </p>
+  <div class="card" style="padding:0;">
+    <table id="overviewTbl">
+      <thead><tr>
+        <th>전략</th><th>A 배수</th><th>B 배수</th><th>30년 최종</th><th>CAGR</th><th>MDD</th><th>Calmar</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2>30년 자산 추이 (모든 전략)</h2>
+  <div class="controls">
+    <div><label>스케일</label>
+      <span class="seg" id="scaleSeg">
+        <button data-v="log" class="active">로그</button>
+        <button data-v="linear">선형</button>
+      </span>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <canvas id="equityChart"></canvas>
+  </div>
+  <div class="chart-wrap">
+    <h3>낙폭 (Drawdown)</h3>
+    <canvas id="ddChart"></canvas>
+  </div>
+
+  <h2>구간별 상세 — 같은 전략의 시대별 성과</h2>
+  <p style="color:var(--muted); font-size:13px;">
+    행 별 상위 시대를 녹색으로 표시. <b>SOXL은 시대 의존성이 매우 큰 자산</b>.
+  </p>
+  <div class="card" style="padding:0;">
+    <table id="cmpTbl">
+      <thead><tr>
+        <th>전략</th>
+        <th colspan="3" style="text-align:center; background:#fee2e2;">A 1995-2009 (대폭락)</th>
+        <th colspan="3" style="text-align:center; background:#dbeafe;">B 2010-2024 (빅테크)</th>
+      </tr><tr>
+        <th></th>
+        <th>CAGR</th><th>MDD</th><th>최종</th>
+        <th>CAGR</th><th>MDD</th><th>최종</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2>핵심 인사이트 — TQQQ와 다른 SOXL의 패턴</h2>
+  <div class="rules">
+    <ol>
+      <li><b>SOXL 30년 1위는 50:50 분기 리밸런싱</b> ($3.66M, CAGR +12.75%) — TQQQ에서는 50:50 연간이 1위였음. SOX 변동성이 NDX 보다 커서 더 자주 리밸런싱이 거품 사이클을 잘 캡처.</li>
+      <li><b>SOXL B&amp;H는 30년 최악 수준</b>: $100k → $6,944 (자본 93% 손실). TQQQ B&amp;H ($15.1M, +18.2% CAGR)와 천양지차. 30년 보유는 현실적으로 불가능.</li>
+      <li><b>종사종팔4는 SOXL에서 자본 99.4% 손실</b> ($556 final). 1995-2009 의 두 번 폭락에 평단 회복 가정이 완전히 깨짐. <b>피해야 할 전략 1순위</b>.</li>
+      <li><b>무한매수 40분할도 −3% CAGR</b>로 30년 손실. 20분할은 +5.37%로 살아남았으나 50:50 시리즈에 크게 미치지 못함.</li>
+      <li><b>모든 50:50 변형이 양수 CAGR</b> — 이벤트, 분기, 반기, 월간, 연간 모두 +10~13% CAGR. <b>"50:50 자산 배분 자체"가 핵심</b>이고 빈도는 부차적.</li>
+      <li><b>B 구간만 보면 정반대 결과</b> — B&amp;H +27%, 무한매수 20분할 +25%, 50:50 시리즈는 +22~23%. <b>한 시대만의 데이터로 판단하면 잘못된 결론</b> 도달.</li>
+    </ol>
+  </div>
+
+  <h2>TQQQ vs SOXL 30년 최종 비교</h2>
+  <div class="rules">
+    <p><b>같은 룰 / 같은 시대 / 다른 자산</b>. 자산 변동성이 미치는 영향:</p>
+    <table>
+      <thead><tr><th>전략</th><th>TQQQ 30년 최종</th><th>SOXL 30년 최종</th><th>SOXL/TQQQ 배수</th></tr></thead>
+      <tbody>
+        <tr><td>50:50 연간</td><td>$61.8M</td><td>$1.84M</td><td>0.030×</td></tr>
+        <tr><td>50:50 분기</td><td>$24.0M</td><td>$3.66M</td><td>0.152×</td></tr>
+        <tr><td>50:50 월간</td><td>$13.3M</td><td>$2.10M</td><td>0.158×</td></tr>
+        <tr><td>TQQQ B&amp;H / SOXL B&amp;H</td><td>$15.1M</td><td>$6.9k</td><td>0.0005×</td></tr>
+        <tr><td>종사종팔4</td><td>$1.59M</td><td>$556</td><td>0.0003×</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px;">SOXL은 변동성이 너무 커서 변동성 잠식 + 두 번의 거의 −100% 폭락 충격을 흡수 못함. 같은 30년이라도 TQQQ에서는 천만 단위, SOXL에서는 백만 단위. 분기 리밸런싱이 SOXL에선 가장 좋지만 그 절대값마저 TQQQ 연간 리밸런싱의 6%에 불과.</p>
+  </div>
+
+  <p class="footer">생성일 2026-04-26 · SOXL 30년 백테스트 (합성 1995-2010 + 실 2010-2024)</p>
+</div>
+
+<script id="js-main">
+const CHAINED = __CHAINED__;
+const COMBINED = __COMBINED__;
+
+const STRATS = [
+  { key: 'r-quarterly',   color: '#0ea5e9', dash: [], width: 2.5 },
+  { key: 'r-event20',     color: '#ec4899', dash: [] },
+  { key: 'r-event10',     color: '#f59e0b', dash: [] },
+  { key: 'r-semi_annual', color: '#0d9488', dash: [] },
+  { key: 'r-monthly',     color: '#16a34a', dash: [] },
+  { key: 'r-yearly',      color: '#a855f7', dash: [] },
+  { key: 'm20',           color: '#dc2626', dash: [] },
+  { key: 'm40',           color: '#2563eb', dash: [] },
+  { key: 'bh',            color: '#94a3b8', dash: [4,4] },
+  { key: 'jongsa4',       color: '#7c3aed', dash: [] },
+];
+
+let chart = null, ddChart = null;
+let curScale = 'log';
+
+const fmt$ = function(v){
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(2) + 'M';
+  if (v >= 1e3) return '$' + (v/1e3).toFixed(1) + 'k';
+  return '$' + v.toFixed(0);
+};
+const fmtPct = function(v, signed){
+  return ((signed && v>0?'+':'') + v.toFixed(2) + '%');
+};
+function downsample(arr, every){
+  const out = [];
+  for (let i=0; i<arr.length; i+=every) out.push(arr[i]);
+  return out;
+}
+function buildDD(curve){
+  let peak = curve[0];
+  return curve.map(function(v){ if (v > peak) peak = v; return (v/peak - 1)*100; });
+}
+function pillFor(key){
+  if (key === 'bh') return 'bh';
+  if (key === 'jongsa4') return 'j4';
+  if (key === 'm20') return 'm20';
+  if (key === 'm40') return 'm40';
+  return key;
+}
+function calmar(c, m){ return m === 0 ? 0 : Math.abs(c/m); }
+
+function getEraResult(era, key){
+  const ed = COMBINED[era];
+  if (key === 'bh') {
+    const j = ed.jongsa4;
+    return { cagr: j.bh_cagr, mdd: j.bh_mdd,
+             final_equity: j.initial_capital * (1 + j.bh_return/100) };
+  }
+  if (key === 'jongsa4') return ed.jongsa4;
+  if (key.startsWith('r-')) return ed.rebalance[key.slice(2)];
+  if (key === 'm20') return ed.muhan['20'];
+  if (key === 'm40') return ed.muhan['40'];
+}
+
+function renderOverview(){
+  const tbody = document.querySelector('#overviewTbl tbody');
+  tbody.innerHTML = '';
+  const sorted = STRATS.slice().sort(function(a,b){
+    return CHAINED[b.key].combined_final - CHAINED[a.key].combined_final;
+  });
+  sorted.forEach(function(s, i){
+    const r = CHAINED[s.key];
+    const cls = i === 0 ? 'win-row' : '';
+    tbody.innerHTML += '<tr class="' + cls + '">'
+      + '<td><span class="pill ' + pillFor(s.key) + '">' + r.label + '</span>'
+        + (i === 0 ? ' <b style="color:var(--good);">🏆 1위</b>' : '') + '</td>'
+      + '<td>' + r.p1_mult.toFixed(4) + 'x</td>'
+      + '<td>' + r.p2_mult.toFixed(2) + 'x</td>'
+      + '<td><b>' + fmt$(r.combined_final) + '</b></td>'
+      + '<td class="' + (r.combined_cagr>=0?'good':'bad') + '">' + fmtPct(r.combined_cagr, true) + '</td>'
+      + '<td class="bad">' + fmtPct(r.combined_mdd) + '</td>'
+      + '<td>' + calmar(r.combined_cagr, r.combined_mdd).toFixed(2) + '</td>'
+      + '</tr>';
+  });
+}
+
+function renderEquity(){
+  if (chart) chart.destroy();
+  const ds = 8;
+  const ref = CHAINED['r-quarterly'];
+  const labels = downsample(ref.ds_dates, ds);
+  const datasets = STRATS.map(function(s){
+    const r = CHAINED[s.key];
+    return {
+      label: r.label, data: downsample(r.ds_curve, ds),
+      borderColor: s.color, borderWidth: s.width || 1.6,
+      pointRadius: 0, fill: false, tension: 0.1, borderDash: s.dash,
+    };
+  });
+  chart = new Chart(document.getElementById('equityChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ type: (curScale === 'log' ? 'logarithmic' : 'linear'),
+            ticks:{ callback:function(v){return fmt$(v);} } }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end', labels:{ font:{ size:10 }, boxWidth:20 } },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+fmt$(c.parsed.y); } } }
+      }
+    }
+  });
+}
+
+function renderDD(){
+  if (ddChart) ddChart.destroy();
+  const ds = 8;
+  const ref = CHAINED['r-quarterly'];
+  const labels = downsample(ref.ds_dates, ds);
+  const datasets = STRATS.map(function(s){
+    const r = CHAINED[s.key];
+    return {
+      label: r.label, data: downsample(buildDD(r.ds_curve), ds),
+      borderColor: s.color, borderWidth: 1.5,
+      pointRadius: 0, fill: false, tension: 0.1, borderDash: s.dash,
+    };
+  });
+  ddChart = new Chart(document.getElementById('ddChart').getContext('2d'), {
+    type:'line', data:{ labels: labels, datasets: datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:{ type:'time', time:{ unit:'year' }, grid:{ display:false } },
+        y:{ ticks:{ callback:function(v){return v.toFixed(0)+'%';} }, max:0 }
+      },
+      plugins:{
+        legend:{ position:'top', align:'end', labels:{ font:{ size:10 }, boxWidth:20 } },
+        tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': '+c.parsed.y.toFixed(2)+'%'; } } }
+      }
+    }
+  });
+}
+
+function renderCmp(){
+  const tbody = document.querySelector('#cmpTbl tbody');
+  tbody.innerHTML = '';
+  STRATS.forEach(function(s){
+    const r1 = getEraResult('A_1995-2009', s.key);
+    const r2 = getEraResult('B_2010-2024', s.key);
+    const f1 = r1.final_equity || (r1.bh_final !== undefined ? r1.bh_final : 0);
+    const f2 = r2.final_equity || (r2.bh_final !== undefined ? r2.bh_final : 0);
+    const winA = r1.cagr > r2.cagr;
+    tbody.innerHTML += '<tr>'
+      + '<td><span class="pill ' + pillFor(s.key) + '">' + CHAINED[s.key].label + '</span></td>'
+      + '<td class="' + (r1.cagr>=0?'good':'bad') + (winA?' win':'') + '">' + fmtPct(r1.cagr, true) + '</td>'
+      + '<td class="bad">' + fmtPct(r1.mdd) + '</td>'
+      + '<td' + (winA?' class="win"':'') + '>' + fmt$(f1) + '</td>'
+      + '<td class="' + (r2.cagr>=0?'good':'bad') + (!winA?' win':'') + '">' + fmtPct(r2.cagr, true) + '</td>'
+      + '<td class="bad">' + fmtPct(r2.mdd) + '</td>'
+      + '<td' + (!winA?' class="win"':'') + '>' + fmt$(f2) + '</td>'
+      + '</tr>';
+  });
+}
+
+function init(){
+  renderOverview();
+  renderEquity();
+  renderDD();
+  renderCmp();
+  document.querySelectorAll('#scaleSeg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#scaleSeg button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      curScale = b.dataset.v;
+      renderEquity();
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
